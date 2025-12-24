@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Anniversary Mystery</title>
+    
+    <!-- Fonts: Rubik for a modern Hebrew look -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Confetti Library -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <!-- Tailwind Config for Custom Colors -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        roseGold: '#B76E79',
+                        roseLight: '#E8D0D5',
+                        softWhite: '#FDFBF7',
+                        charcoal: '#333333',
+                        gold: '#D4AF37',
+                    },
+                    fontFamily: {
+                        rubik: ['Rubik', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Rubik', sans-serif;
+            background-color: #FDFBF7;
+            color: #333333;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #FDFBF7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #B76E79;
+            border-radius: 3px;
+        }
+
+        /* Card Animations */
+        .card-enter {
+            animation: slideIn 0.6s ease-out forwards;
+            opacity: 0;
+            transform: translateY(20px);
+        }
+
+        @keyframes slideIn {
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* Blur Effect for Locked Cards */
+        .locked-blur {
+            filter: blur(8px) grayscale(40%);
+            transition: all 0.5s ease;
+        }
+
+        /* Heartbeat for countdown */
+        .pulse-slow {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 1; }
+            50% { transform: scale(1.05); opacity: 0.8; }
+        }
+    </style>
+</head>
+<body class="bg-rose-50 min-h-screen flex flex-col items-center overflow-x-hidden">
+
+    <!-- Main Container -->
+    <div id="app" class="w-full max-w-md min-h-screen bg-softWhite shadow-2xl relative">
+        
+        <!-- Header (Only visible in Timeline Mode) -->
+        <header id="header" class="hidden sticky top-0 z-40 bg-softWhite/90 backdrop-blur-md border-b border-roseGold/20 p-4 text-center shadow-sm">
+            <h1 class="text-2xl font-bold text-roseGold tracking-wide">חגיגות 2026</h1>
+            <p class="text-xs text-gray-500 mt-1">הלו"ז המסתורי שלנו</p>
+        </header>
+
+        <!-- Content Area -->
+        <main id="content" class="p-4 pb-20">
+            <!-- Dynamic Content Injected Here -->
+        </main>
+
+    </div>
+
+    <!-- Script -->
+    <script>
+        // --- Configuration & Data ---
+        
+        // Target start time for the entire event
+        const START_TIME = new Date("2026-01-29T17:00:00").getTime();
+
+        const events = [
+            {
+                id: 1,
+                time: "2026-01-29T20:00:00",
+                lockedTitle: "הירייה הפתיחה",
+                unlockedTitle: "ערב VIP מהסרטים",
+                description: "מתפנקים בסינמה סיטי ב-VIP! והפתעה קטנה בתיק...",
+                keyword: "cinema",
+                image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&q=80&w=600" 
+            },
+            {
+                id: 2,
+                time: "2026-01-30T10:00:00",
+                lockedTitle: "יוצרים אהבה",
+                unlockedTitle: "סדנת טאפטינג זוגית",
+                description: "מכינים שטיח ביחד! תלבשי נוח, הולך להיות כיף. שימי את הדיסק באוטו.",
+                keyword: "yarn",
+                image: "https://images.unsplash.com/photo-1623608309536-65231dfb1990?auto=format&fit=crop&q=80&w=600"
+            },
+            {
+                id: 3,
+                time: "2026-01-30T15:00:00",
+                lockedTitle: "סופ\"ש זוגי מפנק",
+                unlockedTitle: "הגענו ליעד!",
+                description: "צ'ק אין למלון שלנו. בחדר מחכה לך הפתעה ללבוש...",
+                keyword: "hotel",
+                image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=600"
+            },
+            {
+                id: 4,
+                time: "2026-01-31T12:00:00",
+                lockedTitle: "רגעים למזכרת",
+                unlockedTitle: "השנה שהייתה לנו",
+                description: "אלבום התמונות שלנו. זמן להיזכר בכל מה שעברנו.",
+                keyword: "album",
+                image: "https://images.unsplash.com/photo-1544376798-89aa6b82c6cd?auto=format&fit=crop&q=80&w=600"
+            }
+        ];
+
+        // --- Logic ---
+
+        // Check URL for Debug Mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const isDebug = urlParams.get('debug') === 'true';
+
+        // State elements
+        const contentDiv = document.getElementById('content');
+        const header = document.getElementById('header');
+
+        function init() {
+            const now = new Date().getTime();
+
+            // Logic: If it's before the main start time (and not debug), show countdown
+            if (now < START_TIME && !isDebug) {
+                renderCountdown();
+                setInterval(updateCountdown, 1000); // Update timer every second
+            } else {
+                renderTimeline();
+            }
+        }
+
+        // --- View: Countdown ---
+        function renderCountdown() {
+            header.classList.add('hidden'); // Hide header in countdown
+            
+            contentDiv.innerHTML = `
+                <div class="flex flex-col items-center justify-center min-h-[90vh] text-center space-y-8">
+                    <div class="pulse-slow">
+                        <svg class="w-20 h-20 text-roseGold mx-auto mb-4" fill="currentColor" viewBox="0 0 24 24">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </div>
+                    
+                    <h1 class="text-3xl font-bold text-charcoal">עוד קצת סבלנות...</h1>
+                    <p class="text-gray-500 max-w-[250px]">ההפתעה מתחילה ביום חמישי, ה-29 בינואר 2026</p>
+
+                    <div class="grid grid-cols-4 gap-4 mt-8" dir="ltr">
+                        <div class="flex flex-col items-center">
+                            <span id="days" class="text-4xl font-bold text-roseGold">00</span>
+                            <span class="text-xs uppercase tracking-widest mt-1">Days</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span id="hours" class="text-4xl font-bold text-roseGold">00</span>
+                            <span class="text-xs uppercase tracking-widest mt-1">Hours</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span id="minutes" class="text-4xl font-bold text-roseGold">00</span>
+                            <span class="text-xs uppercase tracking-widest mt-1">Mins</span>
+                        </div>
+                        <div class="flex flex-col items-center">
+                            <span id="seconds" class="text-4xl font-bold text-roseGold">00</span>
+                            <span class="text-xs uppercase tracking-widest mt-1">Secs</span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            updateCountdown();
+        }
+
+        function updateCountdown() {
+            const now = new Date().getTime();
+            const distance = START_TIME - now;
+
+            if (distance < 0) {
+                // Time reached!
+                location.reload(); 
+                return;
+            }
+
+            const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+            const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+            const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+            const dEl = document.getElementById("days");
+            if (dEl) {
+                dEl.innerText = days < 10 ? "0" + days : days;
+                document.getElementById("hours").innerText = hours < 10 ? "0" + hours : hours;
+                document.getElementById("minutes").innerText = minutes < 10 ? "0" + minutes : minutes;
+                document.getElementById("seconds").innerText = seconds < 10 ? "0" + seconds : seconds;
+            }
+        }
+
+        // --- View: Timeline ---
+        function renderTimeline() {
+            header.classList.remove('hidden');
+            
+            // Trigger Confetti
+            triggerConfetti();
+
+            let html = '<div class="space-y-8 pt-4">';
+            const now = new Date().getTime();
+
+            events.forEach((event, index) => {
+                const eventTime = new Date(event.time).getTime();
+                // If Debug is true, everything is unlocked. Otherwise check time.
+                const isUnlocked = isDebug || (now >= eventTime);
+                
+                // Card HTML
+                html += `
+                    <div class="relative bg-white rounded-2xl shadow-lg overflow-hidden card-enter transform transition-transform duration-300" style="animation-delay: ${index * 0.2}s">
+                        
+                        <!-- Image Container -->
+                        <div class="h-48 w-full relative overflow-hidden bg-gray-200">
+                            ${!isUnlocked ? `
+                                <!-- Locked Overlay -->
+                                <div class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
+                                    <div class="bg-roseGold/90 p-3 rounded-full shadow-lg mb-2">
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+                                        </svg>
+                                    </div>
+                                    <span class="text-white font-bold tracking-wider text-sm">טרם נחשף</span>
+                                </div>
+                            ` : ''}
+                            
+                            <img src="${event.image}" 
+                                 alt="${event.keyword}" 
+                                 class="w-full h-full object-cover transition-transform duration-700 ${isUnlocked ? 'hover:scale-105' : 'locked-blur scale-110'}">
+                        </div>
+
+                        <!-- Content -->
+                        <div class="p-5">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-semibold text-roseGold bg-rose-50 px-2 py-1 rounded-md">
+                                    ${formatDate(event.time)}
+                                </span>
+                            </div>
+
+                            ${isUnlocked ? `
+                                <!-- Unlocked Content -->
+                                <h2 class="text-xl font-bold text-gray-800 mb-2">${event.unlockedTitle}</h2>
+                                <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                                    ${event.description}
+                                </p>
+                                <a href="https://waze.com" target="_blank" class="inline-flex items-center justify-center w-full bg-charcoal text-white font-medium py-3 rounded-xl shadow-md active:scale-95 transition-transform hover:bg-gray-800">
+                                    <svg class="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
+                                    </svg>
+                                    נווט ליעד
+                                </a>
+                            ` : `
+                                <!-- Locked Content -->
+                                <h2 class="text-xl font-bold text-gray-400 mb-2">${event.lockedTitle}</h2>
+                                <div class="h-2 w-2/3 bg-gray-100 rounded mt-2"></div>
+                                <div class="h-2 w-1/2 bg-gray-100 rounded mt-2 mb-4"></div>
+                                <button disabled class="w-full bg-gray-100 text-gray-400 font-medium py-3 rounded-xl cursor-not-allowed">
+                                    ממתין לשעת ה-ש'
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += '</div>';
+            
+            // Footer
+            html += `
+                <div class="text-center mt-12 mb-6 card-enter" style="animation-delay: 1.2s">
+                    <p class="text-roseGold text-lg font-handwriting">אוהב אותך ❤️</p>
+                </div>
+            `;
+
+            contentDiv.innerHTML = html;
+        }
+
+        // --- Helpers ---
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const days = ['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'];
+            const dayName = days[date.getDay()];
+            const hours = date.getHours().toString().padStart(2, '0');
+            const minutes = date.getMinutes().toString().padStart(2, '0');
+            return `יום ${dayName}, ${hours}:${minutes}`;
+        }
+
+        function triggerConfetti() {
+            var duration = 3 * 1000;
+            var animationEnd = Date.now() + duration;
+            var defaults = { startVelocity: 30, spread: 360, ticks: 60, zIndex: 0 };
+
+            var random = function(min, max) {
+              return Math.random() * (max - min) + min;
+            }
+
+            var interval = setInterval(function() {
+              var timeLeft = animationEnd - Date.now();
+
+              if (timeLeft <= 0) {
+                return clearInterval(interval);
+              }
+
+              var particleCount = 50 * (timeLeft / duration);
+              // since particles fall down, start a bit higher than random
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: random(0.1, 0.3), y: Math.random() - 0.2 }, colors: ['#B76E79', '#D4AF37', '#ffffff'] }));
+              confetti(Object.assign({}, defaults, { particleCount, origin: { x: random(0.7, 0.9), y: Math.random() - 0.2 }, colors: ['#B76E79', '#D4AF37', '#ffffff'] }));
+            }, 250);
+        }
+
+        // --- Start ---
+        init();
+
+    </script>
+</body>
+</html>
+
