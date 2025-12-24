@@ -84,6 +84,14 @@
             0%, 100% { transform: scale(1); opacity: 1; }
             50% { transform: scale(1.05); opacity: 0.8; }
         }
+        
+        .unlocked-badge {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
     </style>
 </head>
 <body class="bg-rose-50 min-h-screen flex flex-col items-center overflow-x-hidden">
@@ -114,39 +122,30 @@
         const events = [
             {
                 id: 1,
-                time: "2026-01-29T20:00:00",
-                lockedTitle: "הירייה הפתיחה",
-                unlockedTitle: "ערב VIP מהסרטים",
-                description: "מתפנקים בסינמה סיטי ב-VIP! והפתעה קטנה בתיק...",
+                time: "2026-01-29T20:00:00", // Thursday Night
+                lockedTitle: "יריית הפתיחה",
+                unlockedTitle: "ערב VIP וחידות",
+                description: "מתחילים את החגיגות בסינמה סיטי VIP! בתיק מחכה לך תשחץ זוגי שהכנתי במיוחד בשבילנו לנשנושים של לפני הסרט.",
                 keyword: "cinema",
-                image: "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&q=80&w=600" 
+                image: "https://images.unsplash.com/photo-1517604931442-710c8ed63fe8?auto=format&fit=crop&q=80&w=600" 
             },
             {
                 id: 2,
-                time: "2026-01-30T10:00:00",
-                lockedTitle: "יוצרים אהבה",
+                time: "2026-01-30T10:00:00", // Friday Morning
+                lockedTitle: "אומנות ואהבה",
                 unlockedTitle: "סדנת טאפטינג זוגית",
-                description: "מכינים שטיח ביחד! תלבשי נוח, הולך להיות כיף. שימי את הדיסק באוטו.",
+                description: "נוסעים ליצור שטיח ביחד! שימי ברכב את הדיסק שהכנתי לך, הדרך הולכת להיות כיפית.",
                 keyword: "yarn",
-                image: "https://images.unsplash.com/photo-1623608309536-65231dfb1990?auto=format&fit=crop&q=80&w=600"
+                image: "https://images.unsplash.com/photo-1615486511484-92e172cc416d?auto=format&fit=crop&q=80&w=600" // Better yarn/craft image
             },
             {
                 id: 3,
-                time: "2026-01-30T15:00:00",
-                lockedTitle: "סופ\"ש זוגי מפנק",
-                unlockedTitle: "הגענו ליעד!",
-                description: "צ'ק אין למלון שלנו. בחדר מחכה לך הפתעה ללבוש...",
+                time: "2026-01-30T15:00:00", // Friday Afternoon
+                lockedTitle: "הפינאלה הגדול",
+                unlockedTitle: "סופ\"ש זוגי במלון",
+                description: "צ'ק אין למלון המפנק שלנו. בחדר מחכה לך ה-חליפה (כן, זאתי), ובערב נפתח יחד את אלבום התמונות שמסכם את כל מה שעברנו.",
                 keyword: "hotel",
                 image: "https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&q=80&w=600"
-            },
-            {
-                id: 4,
-                time: "2026-01-31T12:00:00",
-                lockedTitle: "רגעים למזכרת",
-                unlockedTitle: "השנה שהייתה לנו",
-                description: "אלבום התמונות שלנו. זמן להיזכר בכל מה שעברנו.",
-                keyword: "album",
-                image: "https://images.unsplash.com/photo-1544376798-89aa6b82c6cd?auto=format&fit=crop&q=80&w=600"
             }
         ];
 
@@ -251,10 +250,10 @@
                 
                 // Card HTML
                 html += `
-                    <div class="relative bg-white rounded-2xl shadow-lg overflow-hidden card-enter transform transition-transform duration-300" style="animation-delay: ${index * 0.2}s">
+                    <div class="relative bg-white rounded-2xl shadow-lg overflow-hidden card-enter transform transition-transform duration-300 border border-gray-100" style="animation-delay: ${index * 0.2}s">
                         
                         <!-- Image Container -->
-                        <div class="h-48 w-full relative overflow-hidden bg-gray-200">
+                        <div class="h-52 w-full relative overflow-hidden bg-gray-200">
                             ${!isUnlocked ? `
                                 <!-- Locked Overlay -->
                                 <div class="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/40 backdrop-blur-[2px]">
@@ -265,7 +264,13 @@
                                     </div>
                                     <span class="text-white font-bold tracking-wider text-sm">טרם נחשף</span>
                                 </div>
-                            ` : ''}
+                            ` : `
+                                <div class="absolute top-4 right-4 z-10 unlocked-badge">
+                                    <span class="bg-white/90 text-roseGold text-xs font-bold px-3 py-1 rounded-full shadow-md backdrop-blur-sm">
+                                        נפתח!
+                                    </span>
+                                </div>
+                            `}
                             
                             <img src="${event.image}" 
                                  alt="${event.keyword}" 
@@ -273,32 +278,32 @@
                         </div>
 
                         <!-- Content -->
-                        <div class="p-5">
-                            <div class="flex justify-between items-start mb-2">
-                                <span class="text-xs font-semibold text-roseGold bg-rose-50 px-2 py-1 rounded-md">
+                        <div class="p-6">
+                            <div class="flex justify-between items-start mb-3">
+                                <span class="text-xs font-semibold text-roseGold bg-rose-50 px-2 py-1 rounded-md border border-rose-100">
                                     ${formatDate(event.time)}
                                 </span>
                             </div>
 
                             ${isUnlocked ? `
                                 <!-- Unlocked Content -->
-                                <h2 class="text-xl font-bold text-gray-800 mb-2">${event.unlockedTitle}</h2>
-                                <p class="text-gray-600 text-sm leading-relaxed mb-4">
+                                <h2 class="text-2xl font-bold text-gray-800 mb-3 leading-tight">${event.unlockedTitle}</h2>
+                                <p class="text-gray-600 text-base leading-relaxed mb-6">
                                     ${event.description}
                                 </p>
-                                <a href="https://waze.com" target="_blank" class="inline-flex items-center justify-center w-full bg-charcoal text-white font-medium py-3 rounded-xl shadow-md active:scale-95 transition-transform hover:bg-gray-800">
+                                <a href="https://waze.com" target="_blank" class="inline-flex items-center justify-center w-full bg-charcoal text-white font-medium py-3.5 rounded-xl shadow-md active:scale-95 transition-all hover:bg-gray-800 hover:shadow-lg">
                                     <svg class="w-5 h-5 ml-2" fill="currentColor" viewBox="0 0 24 24">
                                         <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/>
                                     </svg>
-                                    נווט ליעד
+                                    קח אותנו לשם
                                 </a>
                             ` : `
                                 <!-- Locked Content -->
                                 <h2 class="text-xl font-bold text-gray-400 mb-2">${event.lockedTitle}</h2>
                                 <div class="h-2 w-2/3 bg-gray-100 rounded mt-2"></div>
                                 <div class="h-2 w-1/2 bg-gray-100 rounded mt-2 mb-4"></div>
-                                <button disabled class="w-full bg-gray-100 text-gray-400 font-medium py-3 rounded-xl cursor-not-allowed">
-                                    ממתין לשעת ה-ש'
+                                <button disabled class="w-full bg-gray-50 text-gray-400 font-medium py-3 rounded-xl cursor-not-allowed border border-gray-100">
+                                    סבלנות, זה משתלם...
                                 </button>
                             `}
                         </div>
@@ -358,4 +363,5 @@
     </script>
 </body>
 </html>
+
 
